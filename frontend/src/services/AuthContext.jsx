@@ -12,12 +12,10 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (token) {
-      api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-      api.get('/auth/me/')
+      api.get('/auth/user/')
         .then(res => setUser(res.data))
         .catch(() => {
           localStorage.removeItem('token');
-          delete api.defaults.headers.common['Authorization'];
         })
         .finally(() => setLoading(false));
     } else {
@@ -25,21 +23,27 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
-  const login = async (email, password) => {
-    const res = await api.post('/auth/login/', { email, password });
-    const { token, user: userData } = res.data;
+  const login = async (username, password) => {
+    const response = await api.post('/auth/login/', { username, password });
+    const { token, user: userData } = response.data;
     localStorage.setItem('token', token);
-    api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
     setUser(userData);
     return userData;
   };
 
+  const register = async (userData) => {
+    const response = await api.post('/auth/register/', userData);
+    const { token, user: newUser } = response.data;
+    localStorage.setItem('token', token);
+    setUser(newUser);
+    return newUser;
+  };
+
   const logout = () => {
     localStorage.removeItem('token');
-    delete api.defaults.headers.common['Authorization'];
     setUser(null);
   };
 
-  const value = { user, login, logout, loading };
+  const value = { user, login, register, logout, loading };
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

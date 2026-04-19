@@ -20,6 +20,7 @@ INSTALLED_APPS = [
     'assignments',
     'submissions',
     'reports',
+    'myapp'
 ]
 
 MIDDLEWARE = [
