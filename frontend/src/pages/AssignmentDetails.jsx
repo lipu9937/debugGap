@@ -1,50 +1,72 @@
 import React, { useState, useEffect } from 'react';
 import { useParams } from 'react-router-dom';
-import axios from 'axios';
 import { useAuth } from '../services/AuthContext';
-import CodeEditor from '../components/CodeEditor';
+import api from '../services/api';
 
-export default function AssignmentDetail() {
+const AssignmentDetails = () => {
   const { id } = useParams();
-  const { accessToken } = useAuth();
+  const { user } = useAuth();
   const [assignment, setAssignment] = useState(null);
-  const [code, setCode] = useState('');
-  const [result, setResult] = useState(null);
+  const [submission, setSubmission] = useState('');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    axios.get(`/api/assignments/${id}/`, {
-      headers: { Authorization: `Bearer ${accessToken}` }
-    }).then(res => {
-      setAssignment(res.data);
-      setCode(res.data.starter_code);
-    });
-  }, [id, accessToken]);
+    const fetchAssignment = async () => {
+      try {
+        const res = await api.get(`/assignments/${id}/`);
+        setAssignment(res.data);
+        if (res.data.submission) setSubmission(res.data.submission);
+      } catch (err) {
+        console.error(err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchAssignment();
+  }, [id]);
 
-  const handleSubmit = async () => {
-    const res = await axios.post(`/api/submissions/submit/${id}/`, { code }, {
-      headers: { Authorization: `Bearer ${accessToken}` }
-    });
-    setResult(res.data);
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await api.post(`/assignments/${id}/submit/`, { submission });
+      alert('Submission saved!');
+    } catch (err) {
+      console.error(err);
+    }
   };
 
-  if (!assignment) return <div>Loading...</div>;
+  if (loading) return <div>Loading...</div>;
+  if (!assignment) return <div>Assignment not found</div>;
 
   return (
-    <div className="container mx-auto p-4">
-      <h1 className="text-2xl font-bold">{assignment.title}</h1>
-      <p className="mt-2">{assignment.description}</p>
-      <div className="mt-4">
-        <h3 className="font-semibold">Your Code:</h3>
-        <CodeEditor value={code} onChange={setCode} />
-        <button onClick={handleSubmit} className="mt-3 bg-green-600 text-white px-4 py-2 rounded">Run & Submit</button>
-      </div>
-      {result && (
-        <div className="mt-6 p-4 bg-gray-100 rounded">
-          <p>Score: {result.score}%</p>
-          <p>Passed: {result.passed_tests} / {result.total_tests}</p>
-          <pre className="text-sm mt-2">{JSON.stringify(result.details, null, 2)}</pre>
+    <div className="assignment-details">
+      <h1>{assignment.title}</h1>
+      <p>{assignment.description}</p>
+      <p>Due: {assignment.due_date}</p>
+      {user?.role === 'trainee' && (
+        <form onSubmit={handleSubmit}>
+          <label htmlFor="submission">Your Solution</label>
+          <textarea
+            id="submission"
+            value={submission}
+            onChange={(e) => setSubmission(e.target.value)}
+            rows="10"
+            cols="80"
+          />
+          <button type="submit">Submit</button>
+        </form>
+      )}
+      {user?.role === 'manager' && assignment.submission && (
+        <div>
+          <h3>Trainee Submission</h3>
+          <pre>{assignment.submission}</pre>
+          <h3>Grade</h3>
+          <input type="number" placeholder="Grade" />
+          <button>Save Grade</button>
         </div>
       )}
     </div>
   );
-}
+};
+
+export default AssignmentDetails;

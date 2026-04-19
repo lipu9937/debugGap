@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { useAuth } from '../services/AuthContext';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../services/AuthContext';
 
-export default function Login() {
-  const [username, setUsername] = useState('');
+const Login = () => {
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const { login } = useAuth();
@@ -11,27 +11,44 @@ export default function Login() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
     try {
-      const user = await login(username, password);
-      if (user.role === 'admin') navigate('/admin');
-      else if (user.role === 'manager') navigate('/manager');
-      else navigate('/trainee');
+      await login(email, password);
+      navigate('/');
     } catch (err) {
-      setError('Invalid credentials');
+      setError(err.message || 'Login failed');
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
-      <div className="bg-white p-8 rounded shadow-md w-96">
-        <h1 className="text-2xl font-bold mb-6 text-center">DebugGap Login</h1>
-        {error && <p className="text-red-500 text-sm mb-3">{error}</p>}
-        <form onSubmit={handleSubmit}>
-          <input type="text" placeholder="Username" value={username} onChange={e => setUsername(e.target.value)} className="w-full p-2 mb-3 border rounded" required />
-          <input type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} className="w-full p-2 mb-4 border rounded" required />
-          <button type="submit" className="w-full bg-blue-600 text-white py-2 rounded">Sign In</button>
-        </form>
-      </div>
+    <div className="login-container">
+      <form onSubmit={handleSubmit} className="login-form">
+        <h2>Login to DebugGap</h2>
+        {error && <div className="error">{error}</div>}
+        <div className="form-group">
+          <label htmlFor="email">Email</label>
+          <input
+            type="email"
+            id="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+        </div>
+        <div className="form-group">
+          <label htmlFor="password">Password</label>
+          <input
+            type="password"
+            id="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </div>
+        <button type="submit">Login</button>
+      </form>
     </div>
   );
-}
+};
+
+export default Login;
